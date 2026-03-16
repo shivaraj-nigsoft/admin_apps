@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hospital RMS — Sign In</title>
+<meta name="description" content="Secure login portal for Hospital Revenue Management System with role-based access control.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #0f0f1a;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* ── Animated gradient background ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 50% at 20% 40%, rgba(99, 102, 241, 0.15), transparent),
+      radial-gradient(ellipse 60% 60% at 80% 20%, rgba(139, 92, 246, 0.12), transparent),
+      radial-gradient(ellipse 50% 50% at 50% 80%, rgba(16, 185, 129, 0.08), transparent);
+    animation: bgShift 12s ease-in-out infinite alternate;
+    z-index: 0;
+  }
+  @keyframes bgShift {
+    0%   { transform: scale(1) rotate(0deg); }
+    100% { transform: scale(1.15) rotate(3deg); }
+  }
+
+  /* ── Floating orbs ── */
+  .orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.3;
+    z-index: 0;
+    animation: orbFloat 8s ease-in-out infinite alternate;
+  }
+  .orb-1 { width: 300px; height: 300px; background: #6366f1; top: -80px; left: -60px; animation-duration: 10s; }
+  .orb-2 { width: 200px; height: 200px; background: #8b5cf6; bottom: -40px; right: -40px; animation-duration: 14s; animation-delay: 2s; }
+  .orb-3 { width: 150px; height: 150px; background: #10b981; top: 50%; left: 60%; animation-duration: 11s; animation-delay: 4s; }
+  @keyframes orbFloat {
+    0%   { transform: translateY(0) translateX(0); }
+    100% { transform: translateY(-30px) translateX(20px); }
+  }
+
+  /* ── Grid pattern overlay ── */
+  .grid-overlay {
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+    background-size: 40px 40px;
+    z-index: 0;
+  }
+
+  /* ── Login container ── */
+  .auth-container {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    max-width: 440px;
+    padding: 20px;
+  }
+
+  /* ── Glass card ── */
+  .auth-card {
+    background: rgba(255, 255, 255, 0.04);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 20px;
+    padding: 40px 36px;
+    box-shadow:
+      0 8px 32px rgba(0, 0, 0, 0.4),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    animation: cardEntry 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  @keyframes cardEntry {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── Brand header ── */
+  .auth-brand {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+  .auth-logo {
+    width: 56px; height: 56px;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6, #a78bfa);
+    border-radius: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    margin-bottom: 16px;
+    box-shadow: 0 4px 20px rgba(99, 102, 241, 0.35);
+    animation: logoPulse 3s ease-in-out infinite;
+  }
+  @keyframes logoPulse {
+    0%, 100% { box-shadow: 0 4px 20px rgba(99, 102, 241, 0.35); }
+    50%      { box-shadow: 0 4px 30px rgba(99, 102, 241, 0.55); }
+  }
+  .auth-brand h1 {
+    font-size: 22px;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: -0.02em;
+  }
+  .auth-brand p {
+    font-size: 13px;
+    color: rgba(255,255,255,0.45);
+    margin-top: 6px;
+  }
+
+  /* ── Form ── */
+  .form-group {
+    margin-bottom: 20px;
+    position: relative;
+  }
+  .form-group label {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.5);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 8px;
+  }
+  .form-group input {
+    width: 100%;
+    padding: 13px 16px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 14px;
+    color: #fff;
+    outline: none;
+    transition: all 0.25s ease;
+  }
+  .form-group input::placeholder {
+    color: rgba(255,255,255,0.25);
+  }
+  .form-group input:focus {
+    border-color: #6366f1;
+    background: rgba(99, 102, 241, 0.06);
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+  }
+
+  /* ── Role selector ── */
+  .role-selector {
+    margin-bottom: 24px;
+  }
+  .role-selector label {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.5);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 10px;
+  }
+  .role-options {
+    display: flex;
+    gap: 8px;
+  }
+  .role-option {
+    flex: 1;
+    position: relative;
+  }
+  .role-option input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    width: 0; height: 0;
+  }
+  .role-option .role-label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 14px 8px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    text-align: center;
+  }
+  .role-option .role-label:hover {
+    background: rgba(255,255,255,0.06);
+    border-color: rgba(255,255,255,0.15);
+  }
+  .role-option input:checked + .role-label {
+    border-color: #6366f1;
+    background: rgba(99, 102, 241, 0.1);
+    box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+  }
+  .role-emoji {
+    font-size: 22px;
+    line-height: 1;
+  }
+  .role-name {
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.7);
+  }
+  .role-desc {
+    font-size: 9.5px;
+    color: rgba(255,255,255,0.35);
+  }
+  .role-option input:checked + .role-label .role-name {
+    color: #a5b4fc;
+  }
+
+  /* ── Submit button ── */
+  .auth-btn {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    border: none;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    color: #fff;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    position: relative;
+    overflow: hidden;
+    letter-spacing: 0.01em;
+  }
+  .auth-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent);
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+  .auth-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px rgba(99, 102, 241, 0.4);
+  }
+  .auth-btn:hover::before { opacity: 1; }
+  .auth-btn:active { transform: translateY(0); }
+
+  .auth-btn.loading {
+    pointer-events: none;
+    opacity: 0.7;
+  }
+
+  /* ── Error toast ── */
+  .error-toast {
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.25);
+    color: #fca5a5;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 10px 14px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    animation: shakeIn 0.4s ease;
+  }
+  .error-toast.visible { display: flex; }
+  @keyframes shakeIn {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); }
+    40% { transform: translateX(6px); }
+    60% { transform: translateX(-3px); }
+    80% { transform: translateX(3px); }
+  }
+
+  /* ── Footer hint ── */
+  .auth-footer {
+    text-align: center;
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .auth-footer p {
+    font-size: 11px;
+    color: rgba(255,255,255,0.3);
+    line-height: 1.6;
+  }
+  .auth-footer code {
+    background: rgba(255,255,255,0.06);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 10.5px;
+    color: rgba(255,255,255,0.5);
+  }
+
+  /* ── RBAC badge (bottom) ── */
+  .rbac-badge {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    background: rgba(255,255,255,0.04);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 30px;
+    font-size: 10.5px;
+    color: rgba(255,255,255,0.4);
+  }
+  .rbac-badge .rbac-dot {
+    width: 6px; height: 6px;
+    background: #10b981;
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* ── Permissions modal (info) ── */
+  .perm-info {
+    margin-top: 16px;
+  }
+  .perm-toggle {
+    background: none;
+    border: none;
+    color: rgba(255,255,255,0.35);
+    font-family: inherit;
+    font-size: 11px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin: 0 auto;
+    transition: color 0.2s;
+  }
+  .perm-toggle:hover { color: rgba(255,255,255,0.6); }
+  .perm-details {
+    margin-top: 12px;
+    display: none;
+    animation: fadeSlide 0.3s ease;
+  }
+  .perm-details.open { display: block; }
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .perm-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10.5px;
+  }
+  .perm-table th {
+    text-align: left;
+    padding: 6px 8px;
+    color: rgba(255,255,255,0.4);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .perm-table td {
+    padding: 5px 8px;
+    color: rgba(255,255,255,0.5);
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+  }
+  .perm-check { color: #34d399; }
+  .perm-cross { color: #f87171; }
+</style>
+</head>
+<body>
+
+<!-- Background effects -->
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+<div class="grid-overlay"></div>
+
+<!-- Auth Card -->
+<div class="auth-container">
+  <div class="auth-card">
+    <!-- Brand -->
+    <div class="auth-brand">
+      <div class="auth-logo">🏥</div>
+      <h1>Hospital RMS</h1>
+      <p>Sign in to access the dashboard</p>
+    </div>
+
+    <!-- Error -->
+    <div class="error-toast" id="errorToast">
+      <span>⚠</span>
+      <span id="errorMsg">Invalid credentials</span>
+    </div>
+
+    <!-- Form -->
+    <form id="loginForm" autocomplete="off">
+      <div class="form-group">
+        <label for="username">Username</label>
+        <input type="text" id="username" placeholder="Enter your username" required>
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" placeholder="Enter your password" required>
+      </div>
+
+      <!-- Role selector -->
+      <div class="role-selector">
+        <label>Sign in as</label>
+        <div class="role-options">
+          <div class="role-option">
+            <input type="radio" name="role" id="role-admin" value="admin" checked>
+            <label for="role-admin" class="role-label">
+              <span class="role-emoji">👑</span>
+              <span class="role-name">Admin</span>
+              <span class="role-desc">Full access</span>
+            </label>
+          </div>
+          <div class="role-option">
+            <input type="radio" name="role" id="role-manager" value="manager">
+            <label for="role-manager" class="role-label">
+              <span class="role-emoji">📋</span>
+              <span class="role-name">Manager</span>
+              <span class="role-desc">Partial access</span>
+            </label>
+          </div>
+          <div class="role-option">
+            <input type="radio" name="role" id="role-staff" value="staff">
+            <label for="role-staff" class="role-label">
+              <span class="role-emoji">👤</span>
+              <span class="role-name">Staff</span>
+              <span class="role-desc">Restricted</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="auth-btn" id="loginBtn">Sign In</button>
+    </form>
+
+    <!-- Footer with credentials hint -->
+    <div class="auth-footer">
+      <p>
+        Demo credentials — <code>admin</code> / <code>admin123</code><br>
+        <code>manager</code> / <code>manager123</code> &nbsp;·&nbsp;
+        <code>staff</code> / <code>staff123</code>
+      </p>
+
+      <!-- Permission matrix toggle -->
+      <div class="perm-info">
+        <button class="perm-toggle" id="permToggle">
+          <span>🔐</span> View permission matrix
+          <span id="permArrow">▾</span>
+        </button>
+        <div class="perm-details" id="permDetails">
+          <table class="perm-table">
+            <thead>
+              <tr>
+                <th>Section</th>
+                <th>Admin</th>
+                <th>Manager</th>
+                <th>Staff</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Pending Alerts</td>
+                <td class="perm-check">✔</td>
+                <td class="perm-check">✔</td>
+                <td class="perm-cross">✘</td>
+              </tr>
+              <tr>
+                <td>Clinic</td>
+                <td class="perm-check">✔</td>
+                <td class="perm-check">✔</td>
+                <td class="perm-cross">✘</td>
+              </tr>
+              <tr>
+                <td>Pharmacy</td>
+                <td class="perm-check">✔</td>
+                <td class="perm-check">✔</td>
+                <td class="perm-cross">✘</td>
+              </tr>
+              <tr>
+                <td>Labs — Internal</td>
+                <td class="perm-check">✔</td>
+                <td class="perm-cross">✘</td>
+                <td class="perm-cross">✘</td>
+              </tr>
+              <tr>
+                <td>Labs — Outsourced</td>
+                <td class="perm-check">✔</td>
+                <td class="perm-cross">✘</td>
+                <td class="perm-cross">✘</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RBAC badge -->
+<div class="rbac-badge">
+  <div class="rbac-dot"></div>
+  Casbin RBAC · Role-Based Access Control
+</div>
+
+<script>
+/**
+ * ═══════════════════════════════════════════════════════════
+ *  CASBIN-STYLE RBAC ENGINE  (client-side implementation)
+ * ═══════════════════════════════════════════════════════════
+ *
+ *  Model (Casbin ACL/RBAC):
+ *    [request_definition]
+ *      r = sub, obj, act
+ *
+ *    [policy_definition]
+ *      p = sub, obj, act
+ *
+ *    [role_definition]
+ *      g = _, _
+ *
+ *    [policy_effect]
+ *      e = some(where (p.eft == allow))
+ *
+ *    [matchers]
+ *      m = g(r.sub, p.sub) && r.obj == p.obj && r.act == p.act
+ */
+
+// ── 1. User credentials store (collection-based) ──
+const USER_STORE = {
+  admin: {
+    users: [
+      { username: 'admin', password: 'admin123', displayName: 'Administrator' }
+    ]
+  },
+  manager: {
+    users: [
+      { username: 'manager', password: 'manager123', displayName: 'Department Manager' }
+    ]
+  },
+  staff: {
+    users: [
+      { username: 'staff', password: 'staff123', displayName: 'Staff Member' }
+    ]
+  }
+};
+
+// ── 2. Casbin-style Policy definitions ──
+// Format: [role, resource, action]
+const POLICIES = [
+  // Admin collection — full access
+  ['admin', 'section:alert_banner',       'read'],
+  ['admin', 'section:pending_cards',      'read'],
+  ['admin', 'section:clinic',             'read'],
+  ['admin', 'section:pharmacy',           'read'],
+  ['admin', 'section:labs_internal',      'read'],
+  ['admin', 'section:labs_outsourced',    'read'],
+  ['admin', 'section:footer',            'read'],
+
+  // Manager collection — selective access
+  ['manager', 'section:alert_banner',     'read'],
+  ['manager', 'section:pending_cards',    'read'],
+  ['manager', 'section:clinic',           'read'],
+  ['manager', 'section:pharmacy',         'read'],
+  // manager CANNOT see labs_internal and labs_outsourced
+
+  // Staff collection — no dashboard access
+  // staff has NO policies → blocked from all sections
+];
+
+// ── 3. Role-to-role inheritance (Casbin g) ──
+const ROLE_HIERARCHY = {
+  // admin inherits manager rights (but we define explicitly above for clarity)
+  // No inheritance needed in this flat model
+};
+
+// ── 4. Casbin Enforcer ──
+class CasbinEnforcer {
+  constructor(policies) {
+    this.policies = policies;
+  }
+
+  /**
+   * enforce(sub, obj, act) — returns true if the request is allowed
+   */
+  enforce(sub, obj, act) {
+    return this.policies.some(
+      ([pSub, pObj, pAct]) => pSub === sub && pObj === obj && pAct === act
+    );
+  }
+
+  /**
+   * Get all allowed resources for a role
+   */
+  getAllowedResources(role, action = 'read') {
+    return this.policies
+      .filter(([pSub, , pAct]) => pSub === role && pAct === action)
+      .map(([, pObj]) => pObj);
+  }
+
+  /**
+   * Check if a role has ANY permissions
+   */
+  hasAnyPermission(role) {
+    return this.policies.some(([pSub]) => pSub === role);
+  }
+}
+
+const enforcer = new CasbinEnforcer(POLICIES);
+
+// ── 5. Authentication logic ──
+function authenticate(username, password, role) {
+  const collection = USER_STORE[role];
+  if (!collection) return null;
+
+  const user = collection.users.find(
+    u => u.username === username && u.password === password
+  );
+
+  if (!user) return null;
+
+  return {
+    username: user.username,
+    displayName: user.displayName,
+    role: role,
+    permissions: enforcer.getAllowedResources(role),
+    hasAccess: enforcer.hasAnyPermission(role),
+    loginTime: new Date().toISOString()
+  };
+}
+
+// ── 6. Store session & redirect ──
+function createSession(authResult) {
+  sessionStorage.setItem('hrms_session', JSON.stringify(authResult));
+}
+
+// ── 7. Form handling ──
+const form = document.getElementById('loginForm');
+const errorToast = document.getElementById('errorToast');
+const errorMsg = document.getElementById('errorMsg');
+const loginBtn = document.getElementById('loginBtn');
+
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+  const role = document.querySelector('input[name="role"]:checked').value;
+
+  // Hide previous error
+  errorToast.classList.remove('visible');
+
+  // Add loading state
+  loginBtn.classList.add('loading');
+  loginBtn.textContent = 'Authenticating…';
+
+  // Simulate network delay for realism
+  setTimeout(() => {
+    const result = authenticate(username, password, role);
+
+    if (!result) {
+      errorMsg.textContent = `Invalid credentials for ${role} collection`;
+      errorToast.classList.add('visible');
+      loginBtn.classList.remove('loading');
+      loginBtn.textContent = 'Sign In';
+      return;
+    }
+
+    // Check if role+username match
+    if (result.role !== role) {
+      errorMsg.textContent = `User "${username}" is not in the ${role} collection`;
+      errorToast.classList.add('visible');
+      loginBtn.classList.remove('loading');
+      loginBtn.textContent = 'Sign In';
+      return;
+    }
+
+    // Success — store session & redirect
+    createSession(result);
+    loginBtn.textContent = '✓ Redirecting…';
+
+    setTimeout(() => {
+      window.location.href = 'dash.html';
+    }, 600);
+
+  }, 800);
+});
+
+// ── 8. Permission matrix toggle ──
+const permToggle = document.getElementById('permToggle');
+const permDetails = document.getElementById('permDetails');
+const permArrow = document.getElementById('permArrow');
+
+permToggle.addEventListener('click', () => {
+  permDetails.classList.toggle('open');
+  permArrow.textContent = permDetails.classList.contains('open') ? '▴' : '▾';
+});
+
+// ── 9. Auto-fill on role change ──
+document.querySelectorAll('input[name="role"]').forEach(radio => {
+  radio.addEventListener('change', () => {
+    const role = radio.value;
+    document.getElementById('username').value = role;
+    document.getElementById('password').value = role + '123';
+  });
+});
+
+// ── 10. Clear existing session on auth page load ──
+sessionStorage.removeItem('hrms_session');
+</script>
+
+</body>
+</html>

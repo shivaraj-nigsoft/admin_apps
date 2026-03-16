@@ -364,6 +364,154 @@
   footer a:hover { text-decoration: underline; }
   .footer-links { display: flex; gap: 14px; align-items: center; }
 
+  /* ── RBAC: hidden sections ── */
+  .rbac-hidden {
+    display: none !important;
+  }
+
+  /* ── RBAC: unauthorized overlay ── */
+  .unauthorized-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #0f0f1a 0%, #1a1a2e 100%);
+    animation: overlayFadeIn 0.5s ease;
+  }
+  @keyframes overlayFadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+  .unauth-card {
+    text-align: center;
+    max-width: 420px;
+    padding: 48px 40px;
+    background: rgba(255,255,255,0.04);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 20px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+  .unauth-icon {
+    font-size: 56px;
+    margin-bottom: 20px;
+    display: block;
+    animation: lockBounce 2s ease-in-out infinite;
+  }
+  @keyframes lockBounce {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-8px); }
+  }
+  .unauth-card h2 {
+    font-size: 22px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 10px;
+  }
+  .unauth-card p {
+    font-size: 13px;
+    color: rgba(255,255,255,0.45);
+    line-height: 1.6;
+    margin-bottom: 24px;
+  }
+  .unauth-card .role-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.25);
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #fca5a5;
+    margin-bottom: 20px;
+  }
+  .unauth-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 12px 28px;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    border: none;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: #fff;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.25s;
+  }
+  .unauth-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
+  }
+
+  /* ── RBAC: restricted banner for partial access ── */
+  .rbac-restricted-banner {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.08), rgba(245, 158, 11, 0.04));
+    border: 1px solid rgba(245, 158, 11, 0.2);
+    border-radius: 8px;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    font-size: 12px;
+    color: #d97706;
+    font-weight: 500;
+    animation: slideDown 0.4s ease;
+  }
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── User badge in topnav ── */
+  .user-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    background: rgba(99, 102, 241, 0.08);
+    border: 1px solid rgba(99, 102, 241, 0.15);
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #6366f1;
+  }
+  .user-badge .user-avatar {
+    width: 22px; height: 22px;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: #fff;
+  }
+  .logout-btn {
+    padding: 5px 12px;
+    background: rgba(239, 68, 68, 0.08);
+    border: 1px solid rgba(239, 68, 68, 0.15);
+    border-radius: 20px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    color: #ef4444;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-decoration: none;
+  }
+  .logout-btn:hover {
+    background: rgba(239, 68, 68, 0.15);
+    border-color: rgba(239, 68, 68, 0.3);
+  }
+
   /* responsive */
   @media (max-width: 900px) {
     .pending-grid { grid-template-columns: repeat(2,1fr); }
@@ -400,6 +548,11 @@
       <div class="live-dot"></div>
       LIVE
     </div>
+    <div class="user-badge" id="userBadge" style="display:none;">
+      <div class="user-avatar" id="userAvatar"></div>
+      <span id="userDisplayName"></span>
+    </div>
+    <a href="auth.html" class="logout-btn" id="logoutBtn" style="display:none;">⎋ Logout</a>
   </div>
 </nav>
 
@@ -407,13 +560,13 @@
 <div class="main">
 
   <!-- Alert Banner -->
-  <div class="alert-banner">
+  <div class="alert-banner" data-section="section:alert_banner">
     <div class="ab-left">⚠ Pending — Requires Attention</div>
     <div class="ab-right">as of 05:08 pm</div>
   </div>
 
   <!-- Pending Cards -->
-  <div class="pending-grid">
+  <div class="pending-grid" data-section="section:pending_cards">
     <div class="pcard pc-pink">
       <div class="pcard-emoji">🔀</div>
       <div>
@@ -445,7 +598,7 @@
   </div>
 
   <!-- ══ CLINIC ══ -->
-  <div class="section-card">
+  <div class="section-card" data-section="section:clinic">
     <div class="sc-header">
       <div class="sc-title t-clinic">🏨 Clinic</div>
       <div class="sc-filter">
@@ -506,7 +659,7 @@
   </div>
 
   <!-- ══ PHARMACY ══ -->
-  <div class="section-card">
+  <div class="section-card" data-section="section:pharmacy">
     <div class="sc-header">
       <div class="sc-title t-pharmacy">💊 Pharmacy</div>
       <div class="sc-filter">
@@ -577,7 +730,7 @@
   </div>
 
   <!-- ══ LABS — INTERNAL ══ -->
-  <div class="section-card">
+  <div class="section-card" data-section="section:labs_internal">
     <div class="sc-header">
       <div class="sc-title t-labs-int">🧪 Labs — Internal</div>
       <div class="sc-filter">
@@ -635,7 +788,7 @@
   </div>
 
   <!-- ══ LABS — OUTSOURCED ══ -->
-  <div class="section-card">
+  <div class="section-card" data-section="section:labs_outsourced">
     <div class="sc-header">
       <div class="sc-title t-labs-out">🔖 Labs — Outsourced</div>
       <div class="sc-filter">
@@ -695,7 +848,7 @@
 </div><!-- /main -->
 
 <!-- ══ FOOTER ══ -->
-<footer>
+<footer data-section="section:footer">
   <div class="footer-links">
     <span>🍪 Cookie HMAC</span>
     <a href="#">Prisinha] – [test.dev</a>
@@ -705,6 +858,127 @@
 </footer>
 
 <script>
+  // ═══════════════════════════════════════════════════════════
+  //  CASBIN RBAC ENFORCER — Dashboard-side enforcement
+  // ═══════════════════════════════════════════════════════════
+
+  // Policy definitions (must match auth.html)
+  const POLICIES = [
+    ['admin', 'section:alert_banner',    'read'],
+    ['admin', 'section:pending_cards',   'read'],
+    ['admin', 'section:clinic',          'read'],
+    ['admin', 'section:pharmacy',        'read'],
+    ['admin', 'section:labs_internal',   'read'],
+    ['admin', 'section:labs_outsourced', 'read'],
+    ['admin', 'section:footer',         'read'],
+    ['manager', 'section:alert_banner',  'read'],
+    ['manager', 'section:pending_cards', 'read'],
+    ['manager', 'section:clinic',        'read'],
+    ['manager', 'section:pharmacy',      'read'],
+    // staff has no policies
+  ];
+
+  class CasbinEnforcer {
+    constructor(policies) { this.policies = policies; }
+    enforce(sub, obj, act) {
+      return this.policies.some(
+        ([pSub, pObj, pAct]) => pSub === sub && pObj === obj && pAct === act
+      );
+    }
+    hasAnyPermission(role) {
+      return this.policies.some(([pSub]) => pSub === role);
+    }
+  }
+
+  const enforcer = new CasbinEnforcer(POLICIES);
+
+  // ── RBAC enforcement on page load ──
+  (function enforceRBAC() {
+    const raw = sessionStorage.getItem('hrms_session');
+
+    // No session → redirect to auth
+    if (!raw) {
+      window.location.href = 'auth.html';
+      return;
+    }
+
+    let session;
+    try {
+      session = JSON.parse(raw);
+    } catch {
+      window.location.href = 'auth.html';
+      return;
+    }
+
+    const role = session.role;
+
+    // Show user badge & logout
+    const userBadge = document.getElementById('userBadge');
+    const userAvatar = document.getElementById('userAvatar');
+    const userDisplayName = document.getElementById('userDisplayName');
+    const logoutBtn = document.getElementById('logoutBtn');
+    if (userBadge) {
+      userBadge.style.display = 'flex';
+      userAvatar.textContent = session.displayName.charAt(0).toUpperCase();
+      userDisplayName.textContent = session.displayName + ' (' + role + ')';
+    }
+    if (logoutBtn) {
+      logoutBtn.style.display = 'inline-flex';
+      logoutBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        sessionStorage.removeItem('hrms_session');
+        window.location.href = 'auth.html';
+      });
+    }
+
+    // ── Staff — full block ──
+    if (!enforcer.hasAnyPermission(role)) {
+      const overlay = document.createElement('div');
+      overlay.className = 'unauthorized-overlay';
+      overlay.innerHTML = `
+        <div class="unauth-card">
+          <span class="unauth-icon">🔒</span>
+          <div class="role-badge">👤 Signed in as: ${session.displayName} (${role})</div>
+          <h2>You are not authorized to view this page</h2>
+          <p>
+            Your account belongs to the <strong>${role}</strong> collection,
+            which does not have permission to access any dashboard sections.
+            Please contact your administrator for access.
+          </p>
+          <a href="auth.html" class="unauth-btn">← Back to Sign In</a>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+      return;
+    }
+
+    // ── Admin / Manager — section-level enforcement ──
+    const allSections = document.querySelectorAll('[data-section]');
+    let hiddenCount = 0;
+
+    allSections.forEach(el => {
+      const resource = el.getAttribute('data-section');
+      if (!enforcer.enforce(role, resource, 'read')) {
+        el.classList.add('rbac-hidden');
+        hiddenCount++;
+      }
+    });
+
+    // If some sections were hidden, show info banner
+    if (hiddenCount > 0) {
+      const mainEl = document.querySelector('.main');
+      if (mainEl) {
+        const banner = document.createElement('div');
+        banner.className = 'rbac-restricted-banner';
+        banner.innerHTML = `
+          🔐 <strong>${role.charAt(0).toUpperCase() + role.slice(1)}</strong> access —
+          ${hiddenCount} section(s) hidden based on your role permissions.
+        `;
+        mainEl.insertBefore(banner, mainEl.firstChild);
+      }
+    }
+  })();
+
   // Toggle button interactivity
   document.querySelectorAll('.view-toggle').forEach(group => {
     const activeClass = group.querySelector('[class*="vt-clinic"]')  ? 'vt-clinic'  :
