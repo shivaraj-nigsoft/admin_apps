@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hospital RMS – Summary Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    background: #f4f6f9;
+    color: #1a1a2e;
+    min-height: 100vh;
+  }
+
+  /* ── TOP NAV ── */
+  .topnav {
+    background: #fff;
+    border-bottom: 1px solid #e2e6ed;
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .topnav-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .brand-text .brand-name {
+    font-weight: 700;
+    font-size: 14px;
+    color: #1a1a2e;
+  }
+  .brand-text .brand-sub {
+    font-size: 10.5px;
+    color: #8a90a2;
+    margin-top: 1px;
+  }
+
+  .topnav-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .alert-chip {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: opacity 0.15s;
+  }
+  .alert-chip:hover { opacity: 0.85; }
+  .chip-pink   { background: #fef2f2; border-color: #fecaca; color: #dc2626; }
+  .chip-purple { background: #faf5ff; border-color: #ddd6fe; color: #7c3aed; }
+  .chip-green  { background: #f0fdf4; border-color: #bbf7d0; color: #16a34a; }
+  .chip-blue   { background: #eff6ff; border-color: #bfdbfe; color: #2563eb; }
+
+  .date-badge {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    margin-left: 8px;
+  }
+  .date-badge .db-date {
+    font-size: 13px;
+    font-weight: 700;
+    color: #1a1a2e;
+  }
+  .date-badge .db-sub {
+    font-size: 10px;
+    color: #8a90a2;
+  }
+  .live-badge {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    color: #16a34a;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 20px;
+  }
+  .live-dot {
+    width: 7px; height: 7px;
+    background: #16a34a;
+    border-radius: 50%;
+    animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* ── MAIN CONTENT ── */
+  .main {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 16px 20px 24px;
+  }
+
+  /* ── ALERT BANNER ── */
+  .alert-banner {
+    background: #fff8f8;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .alert-banner .ab-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 600;
+    font-size: 12px;
+    color: #dc2626;
+  }
+  .alert-banner .ab-right {
+    font-size: 10.5px;
+    color: #9ca3af;
+  }
+
+  /* ── PENDING CARDS ── */
+  .pending-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .pcard {
+    background: #fff;
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border: 1px solid #e9edf3;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    transition: box-shadow 0.15s;
+  }
+  .pcard:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+  .pcard.pc-pink   { border-left: 3px solid #f87171; }
+  .pcard.pc-purple { border-left: 3px solid #a78bfa; }
+  .pcard.pc-green  { border-left: 3px solid #34d399; }
+  .pcard.pc-blue   { border-left: 3px solid #60a5fa; }
+  .pcard-emoji { font-size: 24px; }
+  .pcard-num {
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1;
+    color: #0f172a;
+  }
+  .pcard-label {
+    font-size: 10.5px;
+    color: #6b7280;
+    margin-top: 2px;
+  }
+
+  /* ── SECTION CARD ── */
+  .section-card {
+    background: #fff;
+    border-radius: 10px;
+    border: 1px solid #e9edf3;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+  .sc-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    border-bottom: 1px solid #f0f2f7;
+    background: #fafbfd;
+  }
+  .sc-title {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 700;
+    font-size: 13px;
+  }
+  .sc-title.t-clinic   { color: #2563eb; }
+  .sc-title.t-pharmacy { color: #059669; }
+  .sc-title.t-labs-int { color: #7c3aed; }
+  .sc-title.t-labs-out { color: #b45309; }
+
+  .sc-filter {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: #9ca3af;
+  }
+  .sc-filter select {
+    font-size: 10.5px;
+    font-family: inherit;
+    border: 1px solid #e2e6ed;
+    border-radius: 5px;
+    padding: 3px 8px;
+    background: #fff;
+    color: #4b5563;
+    cursor: pointer;
+  }
+
+  /* ── KPI STRIP ── */
+  .kpi-strip {
+    display: flex;
+    gap: 12px;
+    padding: 12px 16px 8px;
+    flex-wrap: wrap;
+  }
+  .kpi {
+    border: 1px solid #e9edf3;
+    border-radius: 8px;
+    padding: 10px 14px;
+    min-width: 130px;
+    background: #fff;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+  .kpi.k-blue::before   { background: #3b82f6; }
+  .kpi.k-green::before  { background: #10b981; }
+  .kpi.k-purple::before { background: #8b5cf6; }
+  .kpi.k-red::before    { background: #ef4444; }
+  .kpi.k-amber::before  { background: #f59e0b; }
+
+  .kpi-label {
+    font-size: 9px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #9ca3af;
+    margin-bottom: 4px;
+  }
+  .kpi-value {
+    font-size: 22px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.1;
+  }
+  .kpi-sub {
+    font-size: 10px;
+    color: #9ca3af;
+    margin-top: 2px;
+  }
+
+  /* ── VIEW TOGGLE ── */
+  .view-toggle {
+    display: flex;
+    justify-content: flex-end;
+    gap: 4px;
+    padding: 6px 16px 8px;
+  }
+  .vt-btn {
+    font-family: inherit;
+    font-size: 11px;
+    padding: 4px 12px;
+    border-radius: 6px;
+    border: 1px solid #e2e6ed;
+    background: #fff;
+    color: #6b7280;
+    cursor: pointer;
+    font-weight: 500;
+    transition: all 0.12s;
+  }
+  .vt-btn:hover { background: #f3f4f6; }
+  .vt-btn.vt-clinic   { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
+  .vt-btn.vt-pharmacy { background: #059669; color: #fff; border-color: #059669; }
+  .vt-btn.vt-labs-int { background: #7c3aed; color: #fff; border-color: #7c3aed; }
+  .vt-btn.vt-labs-out { background: #b45309; color: #fff; border-color: #b45309; }
+
+  /* ── DATA TABLE ── */
+  .dt-wrap { overflow-x: auto; }
+  table.dt {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+  }
+  table.dt thead tr {
+    background: #f8fafc;
+    border-top: 1px solid #f0f2f7;
+    border-bottom: 1.5px solid #e9edf3;
+  }
+  table.dt thead th {
+    padding: 8px 14px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 10.5px;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  table.dt thead th.r { text-align: right; }
+  table.dt tbody tr {
+    border-bottom: 1px solid #f3f4f6;
+    transition: background 0.1s;
+  }
+  table.dt tbody tr:hover { background: #f8fafc; }
+  table.dt tbody tr:last-child { border-bottom: none; }
+  table.dt tbody td {
+    padding: 8px 14px;
+    color: #374151;
+  }
+  table.dt tbody td.num {
+    font-weight: 500;
+    color: #1e40af;
+    text-align: right;
+  }
+  table.dt tbody td.rev {
+    font-weight: 500;
+    color: #065f46;
+    text-align: right;
+  }
+  table.dt tbody td.day {
+    color: #6b7280;
+    font-weight: 500;
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    background: #fff;
+    border-top: 1px solid #e9edf3;
+    padding: 8px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10px;
+    color: #9ca3af;
+    margin-top: 8px;
+  }
+  footer a { color: #6b7280; text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+  .footer-links { display: flex; gap: 14px; align-items: center; }
+
+  /* responsive */
+  @media (max-width: 900px) {
+    .pending-grid { grid-template-columns: repeat(2,1fr); }
+    .topnav-right .alert-chip { display: none; }
+  }
+  @media (max-width: 600px) {
+    .pending-grid { grid-template-columns: 1fr 1fr; }
+    .kpi-strip { gap: 8px; }
+    .kpi { min-width: 100px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════ TOP NAV ══════════ -->
+<nav class="topnav">
+  <div class="topnav-left">
+    <div class="brand-icon">🏥</div>
+    <div class="brand-text">
+      <div class="brand-name">Hospital RMS</div>
+      <div class="brand-sub">Summary Dashboard</div>
+    </div>
+  </div>
+  <div class="topnav-right">
+    <div class="alert-chip chip-pink">🔀 16</div>
+    <div class="alert-chip chip-purple">🧪 18</div>
+    <div class="alert-chip chip-green">💊 17</div>
+    <div class="alert-chip chip-blue">🩺 39</div>
+    <div class="date-badge">
+      <div class="db-date">March 2026</div>
+      <div class="db-sub">MTD · Day 4</div>
+    </div>
+    <div class="live-badge">
+      <div class="live-dot"></div>
+      LIVE
+    </div>
+  </div>
+</nav>
+
+<!-- ══════════ MAIN ══════════ -->
+<div class="main">
+
+  <!-- Alert Banner -->
+  <div class="alert-banner">
+    <div class="ab-left">⚠ Pending — Requires Attention</div>
+    <div class="ab-right">as of 05:08 pm</div>
+  </div>
+
+  <!-- Pending Cards -->
+  <div class="pending-grid">
+    <div class="pcard pc-pink">
+      <div class="pcard-emoji">🔀</div>
+      <div>
+        <div class="pcard-num">16</div>
+        <div class="pcard-label">IP Pending Discharge</div>
+      </div>
+    </div>
+    <div class="pcard pc-purple">
+      <div class="pcard-emoji">🧪</div>
+      <div>
+        <div class="pcard-num">18</div>
+        <div class="pcard-label">Lab Reports Pending</div>
+      </div>
+    </div>
+    <div class="pcard pc-green">
+      <div class="pcard-emoji">💊</div>
+      <div>
+        <div class="pcard-num">17</div>
+        <div class="pcard-label">Pharmacy Orders Pending</div>
+      </div>
+    </div>
+    <div class="pcard pc-blue">
+      <div class="pcard-emoji">🩺</div>
+      <div>
+        <div class="pcard-num">39</div>
+        <div class="pcard-label">OP Consultations Pending</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ CLINIC ══ -->
+  <div class="section-card">
+    <div class="sc-header">
+      <div class="sc-title t-clinic">🏨 Clinic</div>
+      <div class="sc-filter">
+        MTD · March 2026
+        <select><option>MTD – March 2026</option><option>YTD</option><option>Last Month</option></select>
+      </div>
+    </div>
+
+    <div class="kpi-strip">
+      <div class="kpi k-blue">
+        <div class="kpi-label">IP COUNT MTD</div>
+        <div class="kpi-value">94</div>
+        <div class="kpi-sub">Today 31</div>
+      </div>
+      <div class="kpi k-blue">
+        <div class="kpi-label">OP COUNT MTD</div>
+        <div class="kpi-value">586</div>
+        <div class="kpi-sub">Today 174</div>
+      </div>
+      <div class="kpi k-green">
+        <div class="kpi-label">IP REVENUE MTD</div>
+        <div class="kpi-value">₹10.83L</div>
+        <div class="kpi-sub">Today ₹3.25L</div>
+      </div>
+      <div class="kpi k-green">
+        <div class="kpi-label">OP REVENUE MTD</div>
+        <div class="kpi-value">₹3.72L</div>
+        <div class="kpi-sub">Today ₹94.1K</div>
+      </div>
+    </div>
+
+    <div class="view-toggle">
+      <button class="vt-btn vt-clinic">Table</button>
+      <button class="vt-btn">Bar</button>
+      <button class="vt-btn">Line</button>
+      <button class="vt-btn">Donut</button>
+    </div>
+
+    <div class="dt-wrap">
+      <table class="dt">
+        <thead>
+          <tr>
+            <th>DAY</th>
+            <th class="r">IP #</th>
+            <th class="r">OP #</th>
+            <th class="r">IP REV</th>
+            <th class="r">OP REV</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td class="day">1</td><td class="num">19</td><td class="num">127</td><td class="rev">₹1.94L</td><td class="rev">₹1.06L</td></tr>
+          <tr><td class="day">2</td><td class="num">24</td><td class="num">121</td><td class="rev">₹2.06L</td><td class="rev">₹69.8K</td></tr>
+          <tr><td class="day">3</td><td class="num">20</td><td class="num">164</td><td class="rev">₹3.58L</td><td class="rev">₹1.02L</td></tr>
+          <tr><td class="day">4</td><td class="num">31</td><td class="num">174</td><td class="rev">₹3.25L</td><td class="rev">₹94.1K</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ══ PHARMACY ══ -->
+  <div class="section-card">
+    <div class="sc-header">
+      <div class="sc-title t-pharmacy">💊 Pharmacy</div>
+      <div class="sc-filter">
+        MTD · March 2026
+        <select><option>MTD – March 2026</option><option>YTD</option><option>Last Month</option></select>
+      </div>
+    </div>
+
+    <div class="kpi-strip">
+      <div class="kpi k-blue">
+        <div class="kpi-label">PURCHASES MTD</div>
+        <div class="kpi-value">226</div>
+        <div class="kpi-sub">₹5.67L</div>
+      </div>
+      <div class="kpi k-blue">
+        <div class="kpi-label">WALK-IN BILLS MTD</div>
+        <div class="kpi-value">269</div>
+        <div class="kpi-sub">₹1.93L</div>
+      </div>
+      <div class="kpi k-green">
+        <div class="kpi-label">OP BILLS MTD</div>
+        <div class="kpi-value">453</div>
+        <div class="kpi-sub">₹1.91L</div>
+      </div>
+      <div class="kpi k-green">
+        <div class="kpi-label">IP BILLS MTD</div>
+        <div class="kpi-value">178</div>
+        <div class="kpi-sub">₹3.36L</div>
+      </div>
+      <div class="kpi k-red">
+        <div class="kpi-label">RETURNS MTD</div>
+        <div class="kpi-value">26</div>
+        <div class="kpi-sub">₹35.0K</div>
+      </div>
+    </div>
+
+    <div class="view-toggle">
+      <button class="vt-btn vt-pharmacy">Table</button>
+      <button class="vt-btn">Bar</button>
+      <button class="vt-btn">Line</button>
+      <button class="vt-btn">Donut</button>
+    </div>
+
+    <div class="dt-wrap">
+      <table class="dt">
+        <thead>
+          <tr>
+            <th>DAY</th>
+            <th class="r">PUR#</th>
+            <th class="r">PUR₹</th>
+            <th class="r">WLK#</th>
+            <th class="r">WLK₹</th>
+            <th class="r">OP#</th>
+            <th class="r">OP₹</th>
+            <th class="r">IP#</th>
+            <th class="r">IP₹</th>
+            <th class="r">RET#</th>
+            <th class="r">RET₹</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td class="day">1</td><td class="num">50</td><td class="rev">₹97.6K</td><td class="num">69</td><td class="rev">₹45.8K</td><td class="num">108</td><td class="rev">₹40.8K</td><td class="num">39</td><td class="rev">₹1.09L</td><td class="num">3</td><td class="rev">₹13.9K</td></tr>
+          <tr><td class="day">2</td><td class="num">51</td><td class="rev">₹1.10L</td><td class="num">65</td><td class="rev">₹59.9K</td><td class="num">114</td><td class="rev">₹67.5K</td><td class="num">45</td><td class="rev">₹54.8K</td><td class="num">6</td><td class="rev">₹14.7K</td></tr>
+          <tr><td class="day">3</td><td class="num">52</td><td class="rev">₹1.32L</td><td class="num">79</td><td class="rev">₹36.9K</td><td class="num">95</td><td class="rev">₹43.8K</td><td class="num">34</td><td class="rev">₹63.6K</td><td class="num">2</td><td class="rev">₹3.0K</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ══ LABS — INTERNAL ══ -->
+  <div class="section-card">
+    <div class="sc-header">
+      <div class="sc-title t-labs-int">🧪 Labs — Internal</div>
+      <div class="sc-filter">
+        MTD · March 2026
+        <select><option>MTD – March 2026</option><option>YTD</option><option>Last Month</option></select>
+      </div>
+    </div>
+
+    <div class="kpi-strip">
+      <div class="kpi k-purple">
+        <div class="kpi-label">PATH TESTS MTD</div>
+        <div class="kpi-value">483</div>
+        <div class="kpi-sub">₹3.2M</div>
+      </div>
+      <div class="kpi k-purple">
+        <div class="kpi-label">RAD TESTS MTD</div>
+        <div class="kpi-value">255</div>
+        <div class="kpi-sub">₹2.34K</div>
+      </div>
+      <div class="kpi k-green">
+        <div class="kpi-label">TOTAL REVENUE</div>
+        <div class="kpi-value">₹6.83L</div>
+        <div class="kpi-sub">Delivered</div>
+      </div>
+    </div>
+
+    <div class="view-toggle">
+      <button class="vt-btn vt-labs-int">Table</button>
+      <button class="vt-btn">Bar</button>
+      <button class="vt-btn">Line</button>
+      <button class="vt-btn">Donut</button>
+    </div>
+
+    <div class="dt-wrap">
+      <table class="dt">
+        <thead>
+          <tr>
+            <th>DAY</th>
+            <th class="r">PATH#</th>
+            <th class="r">PATH₹</th>
+            <th class="r">RAD#</th>
+            <th class="r">RAD₹</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td class="day">1</td><td class="num">105</td><td class="rev">₹74.0K</td><td class="num">41</td><td class="rev">₹75.6K</td></tr>
+          <tr><td class="day">2</td><td class="num">55</td><td class="rev">₹42.1K</td><td class="num">47</td><td class="rev">₹29.7K</td></tr>
+          <tr><td class="day">3</td><td class="num">59</td><td class="rev">₹37.0K</td><td class="num">55</td><td class="rev">₹57.6K</td></tr>
+          <tr><td class="day">4</td><td class="num">88</td><td class="rev">₹74.1K</td><td class="num">55</td><td class="rev">₹31.8K</td></tr>
+          <tr><td class="day">5</td><td class="num">59</td><td class="rev">₹54.1K</td><td class="num">55</td><td class="rev">₹27.1K</td></tr>
+          <tr><td class="day">6</td><td class="num">119</td><td class="rev">₹45.7K</td><td class="num">21</td><td class="rev">₹39.7K</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ══ LABS — OUTSOURCED ══ -->
+  <div class="section-card">
+    <div class="sc-header">
+      <div class="sc-title t-labs-out">🔖 Labs — Outsourced</div>
+      <div class="sc-filter">
+        MTD · March 2026
+        <select><option>MTD – March 2026</option><option>YTD</option><option>Last Month</option></select>
+      </div>
+    </div>
+
+    <div class="kpi-strip">
+      <div class="kpi k-amber">
+        <div class="kpi-label">PATH TESTS MTD</div>
+        <div class="kpi-value">172</div>
+        <div class="kpi-sub">₹0.36K</div>
+      </div>
+      <div class="kpi k-amber">
+        <div class="kpi-label">RAD TESTS MTD</div>
+        <div class="kpi-value">86</div>
+        <div class="kpi-sub">₹0.34K</div>
+      </div>
+      <div class="kpi k-green">
+        <div class="kpi-label">TOTAL REVENUE</div>
+        <div class="kpi-value">₹3.11L</div>
+        <div class="kpi-sub">Outsourced</div>
+      </div>
+    </div>
+
+    <div class="view-toggle">
+      <button class="vt-btn vt-labs-out">Table</button>
+      <button class="vt-btn">Bar</button>
+      <button class="vt-btn">Line</button>
+      <button class="vt-btn">Donut</button>
+    </div>
+
+    <div class="dt-wrap">
+      <table class="dt">
+        <thead>
+          <tr>
+            <th>DAY</th>
+            <th class="r">PATH#</th>
+            <th class="r">PATH₹</th>
+            <th class="r">RAD#</th>
+            <th class="r">RAD₹</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td class="day">1</td><td class="num">25</td><td class="rev">₹20.4K</td><td class="num">19</td><td class="rev">₹25.5K</td></tr>
+          <tr><td class="day">2</td><td class="num">30</td><td class="rev">₹21.0K</td><td class="num">14</td><td class="rev">₹40.0K</td></tr>
+          <tr><td class="day">3</td><td class="num">25</td><td class="rev">₹26.9K</td><td class="num">11</td><td class="rev">₹24.5K</td></tr>
+          <tr><td class="day">4</td><td class="num">28</td><td class="rev">₹31.4K</td><td class="num">20</td><td class="rev">₹25.1K</td></tr>
+          <tr><td class="day">5</td><td class="num">19</td><td class="rev">₹31.5K</td><td class="num">10</td><td class="rev">₹22.4K</td></tr>
+          <tr><td class="day">6</td><td class="num">40</td><td class="rev">₹18.0K</td><td class="num">12</td><td class="rev">₹14.5K</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- ══ FOOTER ══ -->
+<footer>
+  <div class="footer-links">
+    <span>🍪 Cookie HMAC</span>
+    <a href="#">Prisinha] – [test.dev</a>
+    <a href="#">Mock data – replace FAKE[] with Prisinha[] API response</a>
+  </div>
+  <span>© 2026 Hospital RMS</span>
+</footer>
+
+<script>
+  // Toggle button interactivity
+  document.querySelectorAll('.view-toggle').forEach(group => {
+    const activeClass = group.querySelector('[class*="vt-clinic"]')  ? 'vt-clinic'  :
+                        group.querySelector('[class*="vt-pharmacy"]') ? 'vt-pharmacy':
+                        group.querySelector('[class*="vt-labs-int"]') ? 'vt-labs-int':
+                        'vt-labs-out';
+    group.querySelectorAll('.vt-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        group.querySelectorAll('.vt-btn').forEach(b => b.classList.remove('vt-clinic','vt-pharmacy','vt-labs-int','vt-labs-out'));
+        btn.classList.add(activeClass);
+      });
+    });
+  });
+</script>
+
+</body>
+</html>
