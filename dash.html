@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Hospital RMS – Summary Dashboard</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<!-- ═══ HTMX ═══ -->
+<script src="https://unpkg.com/htmx.org@2.0.4"></script>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -111,6 +113,47 @@
   @keyframes pulse {
     0%, 100% { opacity: 1; }
     50% { opacity: 0.3; }
+  }
+
+  /* ── User badge & logout ── */
+  .user-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    background: rgba(99, 102, 241, 0.08);
+    border: 1px solid rgba(99, 102, 241, 0.15);
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #6366f1;
+  }
+  .user-badge .user-avatar {
+    width: 22px; height: 22px;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: #fff;
+  }
+  .logout-btn {
+    padding: 5px 12px;
+    background: rgba(239, 68, 68, 0.08);
+    border: 1px solid rgba(239, 68, 68, 0.15);
+    border-radius: 20px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    color: #ef4444;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-decoration: none;
+  }
+  .logout-btn:hover {
+    background: rgba(239, 68, 68, 0.15);
+    border-color: rgba(239, 68, 68, 0.3);
   }
 
   /* ── MAIN CONTENT ── */
@@ -364,11 +407,6 @@
   footer a:hover { text-decoration: underline; }
   .footer-links { display: flex; gap: 14px; align-items: center; }
 
-  /* ── RBAC: hidden sections ── */
-  .rbac-hidden {
-    display: none !important;
-  }
-
   /* ── RBAC: unauthorized overlay ── */
   .unauthorized-overlay {
     position: fixed;
@@ -451,7 +489,7 @@
     box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
   }
 
-  /* ── RBAC: restricted banner for partial access ── */
+  /* ── RBAC restricted banner ── */
   .rbac-restricted-banner {
     background: linear-gradient(135deg, rgba(245, 158, 11, 0.08), rgba(245, 158, 11, 0.04));
     border: 1px solid rgba(245, 158, 11, 0.2);
@@ -471,48 +509,40 @@
     to   { opacity: 1; transform: translateY(0); }
   }
 
-  /* ── User badge in topnav ── */
-  .user-badge {
+  /* ── HTMX skeleton loaders ── */
+  .htmx-skeleton {
+    padding: 16px;
     display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 5px 12px;
-    background: rgba(99, 102, 241, 0.08);
-    border: 1px solid rgba(99, 102, 241, 0.15);
-    border-radius: 20px;
-    font-size: 11px;
-    font-weight: 600;
-    color: #6366f1;
+    flex-direction: column;
+    gap: 10px;
   }
-  .user-badge .user-avatar {
-    width: 22px; height: 22px;
-    background: linear-gradient(135deg, #6366f1, #8b5cf6);
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 11px;
-    color: #fff;
+  .skeleton-bar {
+    height: 14px;
+    background: linear-gradient(90deg, #e9edf3 25%, #f3f5f8 50%, #e9edf3 75%);
+    background-size: 200% 100%;
+    border-radius: 6px;
+    animation: shimmer 1.5s infinite linear;
   }
-  .logout-btn {
-    padding: 5px 12px;
-    background: rgba(239, 68, 68, 0.08);
-    border: 1px solid rgba(239, 68, 68, 0.15);
-    border-radius: 20px;
-    font-family: inherit;
-    font-size: 11px;
-    font-weight: 600;
-    color: #ef4444;
-    cursor: pointer;
-    transition: all 0.2s;
-    text-decoration: none;
-  }
-  .logout-btn:hover {
-    background: rgba(239, 68, 68, 0.15);
-    border-color: rgba(239, 68, 68, 0.3);
+  .skeleton-bar.w60  { width: 60%; }
+  .skeleton-bar.w80  { width: 80%; }
+  .skeleton-bar.w40  { width: 40%; }
+  .skeleton-bar.w100 { width: 100%; }
+  .skeleton-bar.h30  { height: 30px; }
+  @keyframes shimmer {
+    0%   { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
   }
 
-  /* responsive */
+  /* ── HTMX content fade-in ── */
+  .htmx-added {
+    animation: fadeIn 0.3s ease;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── responsive ── */
   @media (max-width: 900px) {
     .pending-grid { grid-template-columns: repeat(2,1fr); }
     .topnav-right .alert-chip { display: none; }
@@ -548,451 +578,121 @@
       <div class="live-dot"></div>
       LIVE
     </div>
-    <div class="user-badge" id="userBadge" style="display:none;">
-      <div class="user-avatar" id="userAvatar"></div>
-      <span id="userDisplayName"></span>
+
+    <!--
+      ═══ HTMX: Load user info badge & logout button ═══
+      hx-get     → GET /api/user-info
+      hx-trigger → fires immediately on page load
+      hx-swap    → replace this element's inner HTML
+    -->
+    <div id="user-info-slot"
+         hx-get="/api/user-info"
+         hx-trigger="load"
+         hx-swap="innerHTML">
     </div>
-    <a href="auth.html" class="logout-btn" id="logoutBtn" style="display:none;">⎋ Logout</a>
   </div>
 </nav>
 
 <!-- ══════════ MAIN ══════════ -->
 <div class="main">
 
-  <!-- Alert Banner -->
-  <div class="alert-banner" data-section="section:alert_banner">
-    <div class="ab-left">⚠ Pending — Requires Attention</div>
-    <div class="ab-right">as of 05:08 pm</div>
+  <!--
+    ═══ HTMX: Auth/access check ═══
+    On load, calls /api/auth-check → returns:
+      • Staff: full unauthorized overlay
+      • Manager: restricted section banner
+      • Admin: empty (no banner needed)
+  -->
+  <div id="auth-check-slot"
+       hx-get="/api/auth-check"
+       hx-trigger="load"
+       hx-swap="innerHTML">
   </div>
 
-  <!-- Pending Cards -->
-  <div class="pending-grid" data-section="section:pending_cards">
-    <div class="pcard pc-pink">
-      <div class="pcard-emoji">🔀</div>
-      <div>
-        <div class="pcard-num">16</div>
-        <div class="pcard-label">IP Pending Discharge</div>
-      </div>
-    </div>
-    <div class="pcard pc-purple">
-      <div class="pcard-emoji">🧪</div>
-      <div>
-        <div class="pcard-num">18</div>
-        <div class="pcard-label">Lab Reports Pending</div>
-      </div>
-    </div>
-    <div class="pcard pc-green">
-      <div class="pcard-emoji">💊</div>
-      <div>
-        <div class="pcard-num">17</div>
-        <div class="pcard-label">Pharmacy Orders Pending</div>
-      </div>
-    </div>
-    <div class="pcard pc-blue">
-      <div class="pcard-emoji">🩺</div>
-      <div>
-        <div class="pcard-num">39</div>
-        <div class="pcard-label">OP Consultations Pending</div>
-      </div>
-    </div>
+  <!--
+    ═══════════════════════════════════════════════════════
+      HTMX SECTION PLACEHOLDERS
+      Each div calls /api/section/<name> on page load.
+      If authorized → server returns section HTML.
+      If not → server returns empty string (section hidden).
+    ═══════════════════════════════════════════════════════
+  -->
+
+  <!-- ── Alert Banner ── -->
+  <div id="slot-alert-banner"
+       hx-get="/api/section/alert_banner"
+       hx-trigger="load"
+       hx-swap="outerHTML">
   </div>
 
-  <!-- ══ CLINIC ══ -->
-  <div class="section-card" data-section="section:clinic">
-    <div class="sc-header">
-      <div class="sc-title t-clinic">🏨 Clinic</div>
-      <div class="sc-filter">
-        MTD · March 2026
-        <select><option>MTD – March 2026</option><option>YTD</option><option>Last Month</option></select>
-      </div>
-    </div>
-
-    <div class="kpi-strip">
-      <div class="kpi k-blue">
-        <div class="kpi-label">IP COUNT MTD</div>
-        <div class="kpi-value">94</div>
-        <div class="kpi-sub">Today 31</div>
-      </div>
-      <div class="kpi k-blue">
-        <div class="kpi-label">OP COUNT MTD</div>
-        <div class="kpi-value">586</div>
-        <div class="kpi-sub">Today 174</div>
-      </div>
-      <div class="kpi k-green">
-        <div class="kpi-label">IP REVENUE MTD</div>
-        <div class="kpi-value">₹10.83L</div>
-        <div class="kpi-sub">Today ₹3.25L</div>
-      </div>
-      <div class="kpi k-green">
-        <div class="kpi-label">OP REVENUE MTD</div>
-        <div class="kpi-value">₹3.72L</div>
-        <div class="kpi-sub">Today ₹94.1K</div>
-      </div>
-    </div>
-
-    <div class="view-toggle">
-      <button class="vt-btn vt-clinic">Table</button>
-      <button class="vt-btn">Bar</button>
-      <button class="vt-btn">Line</button>
-      <button class="vt-btn">Donut</button>
-    </div>
-
-    <div class="dt-wrap">
-      <table class="dt">
-        <thead>
-          <tr>
-            <th>DAY</th>
-            <th class="r">IP #</th>
-            <th class="r">OP #</th>
-            <th class="r">IP REV</th>
-            <th class="r">OP REV</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td class="day">1</td><td class="num">19</td><td class="num">127</td><td class="rev">₹1.94L</td><td class="rev">₹1.06L</td></tr>
-          <tr><td class="day">2</td><td class="num">24</td><td class="num">121</td><td class="rev">₹2.06L</td><td class="rev">₹69.8K</td></tr>
-          <tr><td class="day">3</td><td class="num">20</td><td class="num">164</td><td class="rev">₹3.58L</td><td class="rev">₹1.02L</td></tr>
-          <tr><td class="day">4</td><td class="num">31</td><td class="num">174</td><td class="rev">₹3.25L</td><td class="rev">₹94.1K</td></tr>
-        </tbody>
-      </table>
+  <!-- ── Pending Cards ── -->
+  <div id="slot-pending-cards"
+       hx-get="/api/section/pending_cards"
+       hx-trigger="load"
+       hx-swap="outerHTML">
+    <div class="htmx-skeleton">
+      <div class="skeleton-bar w100 h30"></div>
     </div>
   </div>
 
-  <!-- ══ PHARMACY ══ -->
-  <div class="section-card" data-section="section:pharmacy">
-    <div class="sc-header">
-      <div class="sc-title t-pharmacy">💊 Pharmacy</div>
-      <div class="sc-filter">
-        MTD · March 2026
-        <select><option>MTD – March 2026</option><option>YTD</option><option>Last Month</option></select>
-      </div>
-    </div>
-
-    <div class="kpi-strip">
-      <div class="kpi k-blue">
-        <div class="kpi-label">PURCHASES MTD</div>
-        <div class="kpi-value">226</div>
-        <div class="kpi-sub">₹5.67L</div>
-      </div>
-      <div class="kpi k-blue">
-        <div class="kpi-label">WALK-IN BILLS MTD</div>
-        <div class="kpi-value">269</div>
-        <div class="kpi-sub">₹1.93L</div>
-      </div>
-      <div class="kpi k-green">
-        <div class="kpi-label">OP BILLS MTD</div>
-        <div class="kpi-value">453</div>
-        <div class="kpi-sub">₹1.91L</div>
-      </div>
-      <div class="kpi k-green">
-        <div class="kpi-label">IP BILLS MTD</div>
-        <div class="kpi-value">178</div>
-        <div class="kpi-sub">₹3.36L</div>
-      </div>
-      <div class="kpi k-red">
-        <div class="kpi-label">RETURNS MTD</div>
-        <div class="kpi-value">26</div>
-        <div class="kpi-sub">₹35.0K</div>
-      </div>
-    </div>
-
-    <div class="view-toggle">
-      <button class="vt-btn vt-pharmacy">Table</button>
-      <button class="vt-btn">Bar</button>
-      <button class="vt-btn">Line</button>
-      <button class="vt-btn">Donut</button>
-    </div>
-
-    <div class="dt-wrap">
-      <table class="dt">
-        <thead>
-          <tr>
-            <th>DAY</th>
-            <th class="r">PUR#</th>
-            <th class="r">PUR₹</th>
-            <th class="r">WLK#</th>
-            <th class="r">WLK₹</th>
-            <th class="r">OP#</th>
-            <th class="r">OP₹</th>
-            <th class="r">IP#</th>
-            <th class="r">IP₹</th>
-            <th class="r">RET#</th>
-            <th class="r">RET₹</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td class="day">1</td><td class="num">50</td><td class="rev">₹97.6K</td><td class="num">69</td><td class="rev">₹45.8K</td><td class="num">108</td><td class="rev">₹40.8K</td><td class="num">39</td><td class="rev">₹1.09L</td><td class="num">3</td><td class="rev">₹13.9K</td></tr>
-          <tr><td class="day">2</td><td class="num">51</td><td class="rev">₹1.10L</td><td class="num">65</td><td class="rev">₹59.9K</td><td class="num">114</td><td class="rev">₹67.5K</td><td class="num">45</td><td class="rev">₹54.8K</td><td class="num">6</td><td class="rev">₹14.7K</td></tr>
-          <tr><td class="day">3</td><td class="num">52</td><td class="rev">₹1.32L</td><td class="num">79</td><td class="rev">₹36.9K</td><td class="num">95</td><td class="rev">₹43.8K</td><td class="num">34</td><td class="rev">₹63.6K</td><td class="num">2</td><td class="rev">₹3.0K</td></tr>
-        </tbody>
-      </table>
+  <!-- ── Clinic Section ── -->
+  <div id="slot-clinic"
+       hx-get="/api/section/clinic"
+       hx-trigger="load"
+       hx-swap="outerHTML">
+    <div class="htmx-skeleton">
+      <div class="skeleton-bar w60"></div>
+      <div class="skeleton-bar w80"></div>
+      <div class="skeleton-bar w40"></div>
+      <div class="skeleton-bar w100"></div>
     </div>
   </div>
 
-  <!-- ══ LABS — INTERNAL ══ -->
-  <div class="section-card" data-section="section:labs_internal">
-    <div class="sc-header">
-      <div class="sc-title t-labs-int">🧪 Labs — Internal</div>
-      <div class="sc-filter">
-        MTD · March 2026
-        <select><option>MTD – March 2026</option><option>YTD</option><option>Last Month</option></select>
-      </div>
-    </div>
-
-    <div class="kpi-strip">
-      <div class="kpi k-purple">
-        <div class="kpi-label">PATH TESTS MTD</div>
-        <div class="kpi-value">483</div>
-        <div class="kpi-sub">₹3.2M</div>
-      </div>
-      <div class="kpi k-purple">
-        <div class="kpi-label">RAD TESTS MTD</div>
-        <div class="kpi-value">255</div>
-        <div class="kpi-sub">₹2.34K</div>
-      </div>
-      <div class="kpi k-green">
-        <div class="kpi-label">TOTAL REVENUE</div>
-        <div class="kpi-value">₹6.83L</div>
-        <div class="kpi-sub">Delivered</div>
-      </div>
-    </div>
-
-    <div class="view-toggle">
-      <button class="vt-btn vt-labs-int">Table</button>
-      <button class="vt-btn">Bar</button>
-      <button class="vt-btn">Line</button>
-      <button class="vt-btn">Donut</button>
-    </div>
-
-    <div class="dt-wrap">
-      <table class="dt">
-        <thead>
-          <tr>
-            <th>DAY</th>
-            <th class="r">PATH#</th>
-            <th class="r">PATH₹</th>
-            <th class="r">RAD#</th>
-            <th class="r">RAD₹</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td class="day">1</td><td class="num">105</td><td class="rev">₹74.0K</td><td class="num">41</td><td class="rev">₹75.6K</td></tr>
-          <tr><td class="day">2</td><td class="num">55</td><td class="rev">₹42.1K</td><td class="num">47</td><td class="rev">₹29.7K</td></tr>
-          <tr><td class="day">3</td><td class="num">59</td><td class="rev">₹37.0K</td><td class="num">55</td><td class="rev">₹57.6K</td></tr>
-          <tr><td class="day">4</td><td class="num">88</td><td class="rev">₹74.1K</td><td class="num">55</td><td class="rev">₹31.8K</td></tr>
-          <tr><td class="day">5</td><td class="num">59</td><td class="rev">₹54.1K</td><td class="num">55</td><td class="rev">₹27.1K</td></tr>
-          <tr><td class="day">6</td><td class="num">119</td><td class="rev">₹45.7K</td><td class="num">21</td><td class="rev">₹39.7K</td></tr>
-        </tbody>
-      </table>
+  <!-- ── Pharmacy Section ── -->
+  <div id="slot-pharmacy"
+       hx-get="/api/section/pharmacy"
+       hx-trigger="load"
+       hx-swap="outerHTML">
+    <div class="htmx-skeleton">
+      <div class="skeleton-bar w60"></div>
+      <div class="skeleton-bar w80"></div>
+      <div class="skeleton-bar w40"></div>
+      <div class="skeleton-bar w100"></div>
     </div>
   </div>
 
-  <!-- ══ LABS — OUTSOURCED ══ -->
-  <div class="section-card" data-section="section:labs_outsourced">
-    <div class="sc-header">
-      <div class="sc-title t-labs-out">🔖 Labs — Outsourced</div>
-      <div class="sc-filter">
-        MTD · March 2026
-        <select><option>MTD – March 2026</option><option>YTD</option><option>Last Month</option></select>
-      </div>
+  <!-- ── Labs Internal Section ── -->
+  <div id="slot-labs-internal"
+       hx-get="/api/section/labs_internal"
+       hx-trigger="load"
+       hx-swap="outerHTML">
+    <div class="htmx-skeleton">
+      <div class="skeleton-bar w60"></div>
+      <div class="skeleton-bar w80"></div>
+      <div class="skeleton-bar w40"></div>
     </div>
+  </div>
 
-    <div class="kpi-strip">
-      <div class="kpi k-amber">
-        <div class="kpi-label">PATH TESTS MTD</div>
-        <div class="kpi-value">172</div>
-        <div class="kpi-sub">₹0.36K</div>
-      </div>
-      <div class="kpi k-amber">
-        <div class="kpi-label">RAD TESTS MTD</div>
-        <div class="kpi-value">86</div>
-        <div class="kpi-sub">₹0.34K</div>
-      </div>
-      <div class="kpi k-green">
-        <div class="kpi-label">TOTAL REVENUE</div>
-        <div class="kpi-value">₹3.11L</div>
-        <div class="kpi-sub">Outsourced</div>
-      </div>
-    </div>
-
-    <div class="view-toggle">
-      <button class="vt-btn vt-labs-out">Table</button>
-      <button class="vt-btn">Bar</button>
-      <button class="vt-btn">Line</button>
-      <button class="vt-btn">Donut</button>
-    </div>
-
-    <div class="dt-wrap">
-      <table class="dt">
-        <thead>
-          <tr>
-            <th>DAY</th>
-            <th class="r">PATH#</th>
-            <th class="r">PATH₹</th>
-            <th class="r">RAD#</th>
-            <th class="r">RAD₹</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td class="day">1</td><td class="num">25</td><td class="rev">₹20.4K</td><td class="num">19</td><td class="rev">₹25.5K</td></tr>
-          <tr><td class="day">2</td><td class="num">30</td><td class="rev">₹21.0K</td><td class="num">14</td><td class="rev">₹40.0K</td></tr>
-          <tr><td class="day">3</td><td class="num">25</td><td class="rev">₹26.9K</td><td class="num">11</td><td class="rev">₹24.5K</td></tr>
-          <tr><td class="day">4</td><td class="num">28</td><td class="rev">₹31.4K</td><td class="num">20</td><td class="rev">₹25.1K</td></tr>
-          <tr><td class="day">5</td><td class="num">19</td><td class="rev">₹31.5K</td><td class="num">10</td><td class="rev">₹22.4K</td></tr>
-          <tr><td class="day">6</td><td class="num">40</td><td class="rev">₹18.0K</td><td class="num">12</td><td class="rev">₹14.5K</td></tr>
-        </tbody>
-      </table>
+  <!-- ── Labs Outsourced Section ── -->
+  <div id="slot-labs-outsourced"
+       hx-get="/api/section/labs_outsourced"
+       hx-trigger="load"
+       hx-swap="outerHTML">
+    <div class="htmx-skeleton">
+      <div class="skeleton-bar w60"></div>
+      <div class="skeleton-bar w80"></div>
+      <div class="skeleton-bar w40"></div>
     </div>
   </div>
 
 </div><!-- /main -->
 
-<!-- ══ FOOTER ══ -->
-<footer data-section="section:footer">
-  <div class="footer-links">
-    <span>🍪 Cookie HMAC</span>
-    <a href="#">Prisinha] – [test.dev</a>
-    <a href="#">Mock data – replace FAKE[] with Prisinha[] API response</a>
-  </div>
-  <span>© 2026 Hospital RMS</span>
-</footer>
-
-<script>
-  // ═══════════════════════════════════════════════════════════
-  //  CASBIN RBAC ENFORCER — Dashboard-side enforcement
-  // ═══════════════════════════════════════════════════════════
-
-  // Policy definitions (must match auth.html)
-  const POLICIES = [
-    ['admin', 'section:alert_banner',    'read'],
-    ['admin', 'section:pending_cards',   'read'],
-    ['admin', 'section:clinic',          'read'],
-    ['admin', 'section:pharmacy',        'read'],
-    ['admin', 'section:labs_internal',   'read'],
-    ['admin', 'section:labs_outsourced', 'read'],
-    ['admin', 'section:footer',         'read'],
-    ['manager', 'section:alert_banner',  'read'],
-    ['manager', 'section:pending_cards', 'read'],
-    ['manager', 'section:clinic',        'read'],
-    ['manager', 'section:pharmacy',      'read'],
-    // staff has no policies
-  ];
-
-  class CasbinEnforcer {
-    constructor(policies) { this.policies = policies; }
-    enforce(sub, obj, act) {
-      return this.policies.some(
-        ([pSub, pObj, pAct]) => pSub === sub && pObj === obj && pAct === act
-      );
-    }
-    hasAnyPermission(role) {
-      return this.policies.some(([pSub]) => pSub === role);
-    }
-  }
-
-  const enforcer = new CasbinEnforcer(POLICIES);
-
-  // ── RBAC enforcement on page load ──
-  (function enforceRBAC() {
-    const raw = sessionStorage.getItem('hrms_session');
-
-    // No session → redirect to auth
-    if (!raw) {
-      window.location.href = 'auth.html';
-      return;
-    }
-
-    let session;
-    try {
-      session = JSON.parse(raw);
-    } catch {
-      window.location.href = 'auth.html';
-      return;
-    }
-
-    const role = session.role;
-
-    // Show user badge & logout
-    const userBadge = document.getElementById('userBadge');
-    const userAvatar = document.getElementById('userAvatar');
-    const userDisplayName = document.getElementById('userDisplayName');
-    const logoutBtn = document.getElementById('logoutBtn');
-    if (userBadge) {
-      userBadge.style.display = 'flex';
-      userAvatar.textContent = session.displayName.charAt(0).toUpperCase();
-      userDisplayName.textContent = session.displayName + ' (' + role + ')';
-    }
-    if (logoutBtn) {
-      logoutBtn.style.display = 'inline-flex';
-      logoutBtn.addEventListener('click', (e) => {
-        e.preventDefault();
-        sessionStorage.removeItem('hrms_session');
-        window.location.href = 'auth.html';
-      });
-    }
-
-    // ── Staff — full block ──
-    if (!enforcer.hasAnyPermission(role)) {
-      const overlay = document.createElement('div');
-      overlay.className = 'unauthorized-overlay';
-      overlay.innerHTML = `
-        <div class="unauth-card">
-          <span class="unauth-icon">🔒</span>
-          <div class="role-badge">👤 Signed in as: ${session.displayName} (${role})</div>
-          <h2>You are not authorized to view this page</h2>
-          <p>
-            Your account belongs to the <strong>${role}</strong> collection,
-            which does not have permission to access any dashboard sections.
-            Please contact your administrator for access.
-          </p>
-          <a href="auth.html" class="unauth-btn">← Back to Sign In</a>
-        </div>
-      `;
-      document.body.appendChild(overlay);
-      return;
-    }
-
-    // ── Admin / Manager — section-level enforcement ──
-    const allSections = document.querySelectorAll('[data-section]');
-    let hiddenCount = 0;
-
-    allSections.forEach(el => {
-      const resource = el.getAttribute('data-section');
-      if (!enforcer.enforce(role, resource, 'read')) {
-        el.classList.add('rbac-hidden');
-        hiddenCount++;
-      }
-    });
-
-    // If some sections were hidden, show info banner
-    if (hiddenCount > 0) {
-      const mainEl = document.querySelector('.main');
-      if (mainEl) {
-        const banner = document.createElement('div');
-        banner.className = 'rbac-restricted-banner';
-        banner.innerHTML = `
-          🔐 <strong>${role.charAt(0).toUpperCase() + role.slice(1)}</strong> access —
-          ${hiddenCount} section(s) hidden based on your role permissions.
-        `;
-        mainEl.insertBefore(banner, mainEl.firstChild);
-      }
-    }
-  })();
-
-  // Toggle button interactivity
-  document.querySelectorAll('.view-toggle').forEach(group => {
-    const activeClass = group.querySelector('[class*="vt-clinic"]')  ? 'vt-clinic'  :
-                        group.querySelector('[class*="vt-pharmacy"]') ? 'vt-pharmacy':
-                        group.querySelector('[class*="vt-labs-int"]') ? 'vt-labs-int':
-                        'vt-labs-out';
-    group.querySelectorAll('.vt-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        group.querySelectorAll('.vt-btn').forEach(b => b.classList.remove('vt-clinic','vt-pharmacy','vt-labs-int','vt-labs-out'));
-        btn.classList.add(activeClass);
-      });
-    });
-  });
-</script>
+<!-- ── Footer ── -->
+<div id="slot-footer"
+     hx-get="/api/section/footer"
+     hx-trigger="load"
+     hx-swap="outerHTML">
+</div>
 
 </body>
 </html>
